@@ -478,6 +478,21 @@ mod masked_tests {
     }
 
     #[test]
+    fn test_argminmax_masked_u64_extreme_ties() {
+        // Only indices 127 and 128 are valid. On SIMD paths the first is in
+        // the second 64-element block and the other is in the scalar remainder.
+        for offset in [0, 3] {
+            let validity = get_validity(129, offset, |i| i >= 127);
+            for value in [u64::MIN, u64::MAX] {
+                let data: &[u64] = &[value; 129];
+                assert_eq!(data.argminmax_masked(&validity, offset), Some((127, 127)));
+                assert_eq!(data.argmin_masked(&validity, offset), Some(127));
+                assert_eq!(data.argmax_masked(&validity, offset), Some(127));
+            }
+        }
+    }
+
+    #[test]
     #[should_panic(expected = "The validity bitmap is too short")]
     fn test_argminmax_masked_validity_too_short() {
         let data: Vec<i32> = vec![0; 9];
